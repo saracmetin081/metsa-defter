@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metsa Müşteri Defteri</title>
+<meta name="theme-color" content="#1d3a52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Metsa Defter">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+
+<!-- Giriş ekranları -->
+<div id="auth" class="auth" hidden>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <img src="icons/icon-192.png" alt="" width="48" height="48">
+      <div><h1>Metsa Müşteri Defteri</h1><p>KW Metsa danışmanları için</p></div>
+    </div>
+
+    <form id="f-giris" class="auth-form" novalidate>
+      <h2>Giriş yap</h2>
+      <label class="f" for="g-email"><span>E-posta</span><input id="g-email" type="email" autocomplete="email" required></label>
+      <label class="f" for="g-sifre"><span>Şifre</span><input id="g-sifre" type="password" autocomplete="current-password" required></label>
+      <button class="primary block" type="submit">Giriş yap</button>
+      <p class="msg" id="g-msg" role="status"></p>
+      <div class="auth-links"><button type="button" class="link" data-go="kayit">Hesap oluştur</button><button type="button" class="link" data-go="sifre">Şifremi unuttum</button></div>
+    </form>
+
+    <form id="f-kayit" class="auth-form" novalidate hidden>
+      <h2>Hesap oluştur</h2>
+      <p class="hint">Broker'ın sizi eklediği e-posta adresini kullanın.</p>
+      <label class="f" for="k-ad"><span>Ad soyad</span><input id="k-ad" autocomplete="name" required maxlength="60"></label>
+      <label class="f" for="k-email"><span>E-posta</span><input id="k-email" type="email" autocomplete="email" required></label>
+      <label class="f" for="k-sifre"><span>Şifre (en az 6 karakter)</span><input id="k-sifre" type="password" autocomplete="new-password" required minlength="6"></label>
+      <button class="primary block" type="submit">Hesabı oluştur</button>
+      <p class="msg" id="k-msg" role="status"></p>
+      <div class="auth-links"><button type="button" class="link" data-go="giris">Zaten hesabım var</button></div>
+    </form>
+
+    <form id="f-sifre" class="auth-form" novalidate hidden>
+      <h2>Şifre yenileme</h2>
+      <p class="hint">E-posta adresinize şifre yenileme bağlantısı gönderelim.</p>
+      <label class="f" for="s-email"><span>E-posta</span><input id="s-email" type="email" autocomplete="email" required></label>
+      <button class="primary block" type="submit">Bağlantı gönder</button>
+      <p class="msg" id="s-msg" role="status"></p>
+      <div class="auth-links"><button type="button" class="link" data-go="giris">Girişe dön</button></div>
+    </form>
+
+    <div id="d-dogrula" class="auth-form" hidden>
+      <h2>E-postanızı doğrulayın</h2>
+      <p><b id="d-email"></b> adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıkladıktan sonra aşağıdaki düğmeye basın. E-posta gelmediyse gereksiz (spam) klasörüne bakın.</p>
+      <button class="primary block" type="button" id="d-kontrol">Doğruladım, devam et</button>
+      <p class="msg" id="d-msg" role="status"></p>
+      <div class="auth-links"><button type="button" class="link" id="d-tekrar">Bağlantıyı tekrar gönder</button><button type="button" class="link" data-cikis>Çıkış yap</button></div>
+    </div>
+
+    <div id="d-bekle" class="auth-form" hidden>
+      <h2>Onay bekleniyor</h2>
+      <p>Hesabınız hazır, ancak broker henüz <b id="b-email"></b> adresini danışman listesine eklemedi. Metin Bey'e bu e-posta adresini iletin. Eklendikten sonra aşağıdaki düğmeye basın.</p>
+      <button class="primary block" type="button" id="b-kontrol">Tekrar kontrol et</button>
+      <p class="msg" id="b-msg" role="status"></p>
+      <div class="auth-links"><button type="button" class="link" data-cikis>Çıkış yap</button></div>
+    </div>
+
+    <div id="d-ayar" class="auth-form" hidden>
+      <h2>Kurulum tamamlanmadı</h2>
+      <p>Uygulamanın Firebase bağlantı bilgileri henüz girilmemiş. <code>firebase-config.js</code> dosyasını <code>KURULUM.md</code> rehberine göre doldurun.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Uygulama -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <div class="top-row">
+        <div class="brand">
+          <h1>Metsa Müşteri Defteri</h1>
+          <p id="alt-baslik">Kayıtlarınızı yalnızca siz ve ofis broker'ı görür.</p>
+        </div>
+        <div class="who"><span id="who"></span><button class="small" type="button" data-cikis>Çıkış</button></div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <a href="#alicilar" data-v="alici">Alıcılar <span class="count" id="c-alici">0</span></a>
+        <a href="#saticilar" data-v="satici">Satıcılar <span class="count" id="c-satici">0</span></a>
+        <a href="#bolgeler" data-v="bolge">Bölgem</a>
+        <a href="#ofis" data-v="ofis" class="broker-only" hidden>Ofis geneli</a>
+        <a href="#danismanlar" data-v="danisman" class="broker-only" hidden>Danışmanlar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="banner" id="banner" hidden></div>
+    <div class="banner install" id="kur-banner" hidden>
+      <span>Defteri telefonunuza uygulama gibi ekleyin.</span>
+      <button class="small primary" type="button" id="kur-btn">Ana ekrana ekle</button>
+      <button class="small" type="button" id="kur-kapat">Daha sonra</button>
+    </div>
+
+    <section id="view-alici" class="kind-alici" hidden>
+      <div class="layout">
+        <div class="panel form" id="form-alici-wrap"></div>
+        <div>
+          <div class="stats" id="stats-alici"></div>
+          <div class="toolbar" id="tb-alici"></div>
+          <div class="list" id="list-alici"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-satici" class="kind-satici" hidden>
+      <div class="layout">
+        <div class="panel form" id="form-satici-wrap"></div>
+        <div>
+          <div class="stats" id="stats-satici"></div>
+          <div class="toolbar" id="tb-satici"></div>
+          <div class="list" id="list-satici"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-bolge" hidden>
+      <div class="cols2">
+        <div class="panel">
+          <h2>Benim bölgelerim</h2>
+          <p class="hint">Sahiplendiğiniz mahalle, site veya caddeleri ekleyin. Bu bölgeler tüm danışmanlara görünür, böylece aynı bölgeyi iki kişi çalışmaz.</p>
+          <form id="region-form" class="region-add">
+            <input id="region-input" placeholder="Örn. Atakent Mah. veya Yıldız Sitesi" maxlength="80" aria-label="Yeni bölge">
+            <button class="primary" type="submit">Ekle</button>
+          </form>
+          <p class="msg" id="region-msg"></p>
+          <div class="my-regions" id="my-regions"></div>
+        </div>
+        <div class="panel">
+          <h2>Ofisin bölge haritası</h2>
+          <p class="hint">Kimin hangi bölgeyi çalıştığı. Kırmızı işaret, aynı bölgeyi birden fazla danışmanın sahiplendiğini gösterir.</p>
+          <div class="tablewrap" id="all-regions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-ofis" hidden>
+      <h2 class="section-title">Danışman özeti</h2>
+      <div class="panel tablewrap" id="ofis-summary"></div>
+      <h2 class="section-title">Ofis içi eşleşmeler</h2>
+      <p class="hint">Farklı danışmanlardaki alıcı ve satıcıların işlem türü, mülk tipi, bölgesi ve fiyatı uyuşuyor. Bunlar referans paylaşımı fırsatlarıdır.</p>
+      <div class="panel tablewrap" id="ofis-matches"></div>
+      <h2 class="section-title">Danışmanın defteri</h2>
+      <div class="ofis-pick"><label for="ofis-uid" class="msg">Danışman</label><select id="ofis-uid"></select></div>
+      <div class="split2">
+        <div class="kind-alici"><h3>Alıcılar</h3><div class="list" id="ofis-alici"></div></div>
+        <div class="kind-satici"><h3>Satıcılar</h3><div class="list" id="ofis-satici"></div></div>
+      </div>
+    </section>
+
+    <section id="view-danisman" hidden>
+      <div class="cols2">
+        <div class="panel">
+          <h2>Danışman ekle</h2>
+          <p class="hint">Danışmanın e-postasını ekleyin. Danışman bu e-postayla hesap oluşturup doğruladığında deftere erişir.</p>
+          <form id="dan-form" novalidate>
+            <div class="grid">
+              <label class="f" for="dan-ad"><span>Ad soyad</span><input id="dan-ad" maxlength="60"></label>
+              <label class="f" for="dan-email"><span>E-posta <span class="req">*</span></span><input id="dan-email" type="email" required></label>
+            </div>
+            <div class="actions"><button class="primary" type="submit">Ekle</button><span class="msg" id="dan-msg" role="status"></span></div>
+          </form>
+          <p class="hint" style="margin-top:16px">Danışmana gönderilecek mesaj:</p>
+          <p class="davet" id="davet-metni"></p>
+          <button class="small" type="button" id="davet-kopyala">Mesajı kopyala</button>
+        </div>
+        <div class="panel">
+          <h2>Danışman listesi</h2>
+          <p class="hint">Erişimi kapatılan danışman uygulamaya giremez. Kayıtları silinmez.</p>
+          <div class="tablewrap" id="dan-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap foot">KW Metsa · Müşteri Defteri <span id="surum"></span></footer>
+</div>
+
+<datalist id="bolge-listesi"></datalist>
+<div id="yukleniyor" class="yukleniyor">Yükleniyor…</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// Metsa Müşteri Defteri — Firestore güvenlik kuralları.
+// Firebase konsolu > Firestore Database > Kurallar sekmesine olduğu gibi yapıştırın.
+//
+// yoneticiler/{e-posta}            Broker(lar). Konsoldan elle eklenir.
+// danismanlar/{e-posta}            Broker'ın eklediği danışmanlar { ad, aktif }.
+// kayitlar/{uid}                   Danışmanın özeti { ad, email, guncelleme }.
+// kayitlar/{uid}/alicilar/{id}     Danışmanın alıcıları.
+// kayitlar/{uid}/saticilar/{id}    Danışmanın satıcıları.
+// bolgeler/{uid}                   Danışmanın sahiplendiği bölgeler { ad, liste }.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function isBroker() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/yoneticiler/$(myEmail()));
+    }
+    function isAgent() {
+      return isBroker() || (signedIn()
+        && exists(/databases/$(database)/documents/danismanlar/$(myEmail()))
+        && get(/databases/$(database)/documents/danismanlar/$(myEmail())).data.aktif == true);
+    }
+    function isMe(uid) {
+      return request.auth.uid == uid;
+    }
+
+    match /yoneticiler/{email} {
+      allow read: if signedIn() && email == myEmail();
+      allow write: if false;
+    }
+
+    match /danismanlar/{email} {
+      allow read: if isBroker() || (signedIn() && email == myEmail());
+      allow write: if isBroker();
+    }
+
+    match /kayitlar/{uid} {
+      allow read: if isBroker() || (isAgent() && isMe(uid));
+      allow write: if isAgent() && isMe(uid);
+
+      match /{liste}/{kayitId} {
+        allow read: if isBroker() || (isAgent() && isMe(uid));
+        allow create, update: if isAgent() && isMe(uid)
+          && liste in ['alicilar', 'saticilar']
+          && request.resource.data.ad is string
+          && request.resource.data.ad.size() > 0
+          && request.resource.data.ad.size() <= 120;
+        allow delete: if isAgent() && isMe(uid);
+      }
+    }
+
+    match /bolgeler/{uid} {
+      allow read: if isAgent();
+      allow write: if isAgent() && isMe(uid);
+    }
+  }
+}
