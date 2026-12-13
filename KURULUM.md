@@ -39,7 +39,8 @@ hepsini görmenizi sağlar.
 
 ### 5. Kendinizi broker olarak tanımlayın
 1. Firestore ekranında **Veri** (Data) sekmesine girin, **Koleksiyon başlat**'a tıklayın.
-2. Koleksiyon kimliği olarak `yoneticiler` yazın.
+2. Koleksiyon kimliği olarak tam olarak `yoneticiler` yazın: hepsi küçük harf, Türkçe karakter yok.
+   `Yöneticiler` yazılırsa uygulama broker'ı bulamaz ve "Onay bekleniyor" ekranı çıkar.
 3. Belge kimliği olarak giriş yapacağınız e-posta adresini **küçük harflerle** yazın.
 4. Bir alan ekleyin: alan adı `ad`, türü `string`, değeri `Metin Saraç`.
 5. **Kaydet**'e basın.
